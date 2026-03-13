@@ -10,6 +10,16 @@ from src.qa_chain import generate_answer
 # 載入 .env 環境變數
 load_dotenv()
 
+def get_openai_api_key():
+    """
+    優先讀取 Streamlit Cloud 的 secrets，
+    若沒有，再退回本機 .env 的環境變數。
+    """
+    if "OPENAI_API_KEY" in st.secrets:
+        return st.secrets["OPENAI_API_KEY"]
+    return os.getenv("OPENAI_API_KEY")
+
+
 # -----------------------------
 # 頁面基本設定
 # -----------------------------
@@ -43,8 +53,10 @@ st.caption("Upload enterprise documents and chat with your knowledge base.")
 # -----------------------------
 # 檢查 API Key
 # -----------------------------
-if not os.getenv("OPENAI_API_KEY"):
-    st.error("找不到 OPENAI_API_KEY，請先確認 .env 設定正確。")
+api_key = get_openai_api_key()
+
+if not api_key:
+    st.error("找不到 OPENAI_API_KEY，請確認本機 .env 或 Streamlit Cloud Secrets 設定正確。")
     st.stop()
 
 # -----------------------------
@@ -95,7 +107,7 @@ if build_clicked:
             chunked_docs = split_documents(documents)
 
             # 3. 建立向量資料庫
-            vector_store = build_vector_store(chunked_docs)
+            vector_store = build_vector_store(chunked_docs, api_key)
 
             # 存入 session_state，避免每次問答都重建
             st.session_state.vector_store = vector_store
@@ -144,7 +156,7 @@ if query:
                 retrieved_docs = st.session_state.vector_store.similarity_search(query, k=3)
 
                 # 產生答案
-                answer = generate_answer(query, retrieved_docs)
+                answer = generate_answer(query, retrieved_docs, api_key)
 
                 # 顯示答案
                 st.markdown(answer)

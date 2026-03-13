@@ -1,24 +1,22 @@
 from langchain_openai import ChatOpenAI
 
 
-def generate_answer(query, retrieved_docs):
+def generate_answer(query, retrieved_docs, api_key):
     """
     根據使用者問題與檢索到的文件片段，產生 AI 回答
     """
 
-    # 將檢索到的 chunks 組成 context
     context = "\n\n".join([
         f"來源：{doc.metadata['source']} | Chunk ID：{doc.metadata['chunk_id']}\n{doc.page_content}"
         for doc in retrieved_docs
     ])
 
-    # 建立聊天模型
     llm = ChatOpenAI(
         model="gpt-4.1-mini",
-        temperature=0
+        temperature=0,
+        api_key=api_key
     )
 
-    # 提示詞
     prompt = f"""
 你是一個企業文件問答助理。
 請根據提供的文件內容，回答使用者問題。
